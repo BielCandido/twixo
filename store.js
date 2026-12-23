@@ -32,11 +32,14 @@ const Store = (() => {
     const contas = [
       { id: 'exa', nome: 'Nubank', tema: 'nubank', saldo: 62000, criada: 1 },
       { id: 'exb', nome: 'PicPay', tema: 'picpay', saldo: 18500, criada: 2 },
+      { id: 'exg', nome: 'Viagem de férias', tema: 'rosa', saldo: 85000, meta: 300000, criada: 3 },
     ];
     const movimentos = [
       ['exa', 'entrada', 'Salário', 280000, 'entrada', 4], ['exa', 'saida', 'Padaria', 1850, 'comida', 1], ['exa', 'saida', 'Conta de luz', 14230, 'casa', 3],
       ['exa', 'transferencia', 'Guardar um pouco', 20000, 'transferencia', 3, 'exb'], ['exb', 'saida', 'Recarga do celular', 3000, 'outros', 2],
     ].map(([conta, tipo, nome, valor, categoria, atras, destino = null], i) => ({ id: 'exm' + i, conta, tipo, nome, valor, categoria, data: dia(atras), destino, fatura: null, criada: -i }));
+    Object.assign(movimentos[0], { mensal: true });
+    movimentos.push({ id: 'exmg', conta: 'exa', tipo: 'transferencia', nome: 'Para a viagem', valor: 25000, categoria: 'transferencia', data: dia(4), destino: 'exg', fatura: null, mensal: true, criada: -9 });
     return { cartoes, contas, compras, movimentos, ajustes: [{ id: 'meta', valor: 200000 }, { id: 'limite-mercado', valor: 60000 }, { id: 'limite-combustivel', valor: 25000 }, { id: 'limite-comida', valor: 20000 }], exemplo: true };
   }
   const ler = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -48,9 +51,9 @@ const Store = (() => {
     cartoes: c => ({ id: c.id, nome: c.nome, tema: c.tema, final: c.final || '', limite: c.limite, fechamento: c.fechamento, vencimento: c.vencimento,
       pagas: Object.fromEntries(Object.entries(c.pagas || {}).sort()), criada: c.criada || 0 }),
     compras: p => ({ id: p.id, cartao: p.cartao, nome: p.nome, valor: p.valor, categoria: p.categoria, data: p.data, parcelas: p.parcelas || 1, mensal: !!p.mensal, fim: p.fim || null, criada: p.criada || 0 }),
-    contas: c => ({ id: c.id, nome: c.nome, tema: c.tema, saldo: c.saldo, criada: c.criada || 0 }),
+    contas: c => ({ id: c.id, nome: c.nome, tema: c.tema, saldo: c.saldo, meta: c.meta || null, criada: c.criada || 0 }), // com meta, é um cofrinho
     // tipo: entrada, saida ou transferencia (com destino). fatura: "cartao:AAAA-MM" quando pagou uma fatura.
-    movimentos: m => ({ id: m.id, conta: m.conta, tipo: m.tipo, nome: m.nome, valor: m.valor, categoria: m.categoria, data: m.data, destino: m.destino || null, fatura: m.fatura || null, criada: m.criada || 0 }),
+    movimentos: m => ({ id: m.id, conta: m.conta, tipo: m.tipo, nome: m.nome, valor: m.valor, categoria: m.categoria, data: m.data, destino: m.destino || null, fatura: m.fatura || null, mensal: !!m.mensal, fim: m.fim || null, criada: m.criada || 0 }),
     ajustes: a => ({ id: a.id, valor: a.valor }),
   };
   const TABELAS = ['cartoes', 'contas', 'compras', 'movimentos', 'ajustes']; // donos antes dos dependentes
@@ -184,10 +187,10 @@ const Store = (() => {
     },
     recuperar: email => auth(sb.auth.resetPasswordForEmail(email, { redirectTo: volta() })),
     novaSenha: password => auth(sb.auth.updateUser({ password })),
-    async sair(mesmoAssim) {
+    async sair(mesmoAssim, todos) {
       await sincronizar();
       if (!mesmoAssim && (rodando || JSON.stringify(dados) !== JSON.stringify(base))) return false;
-      await sb.auth.signOut({ scope: 'local' });
+      await sb.auth.signOut({ scope: todos ? 'global' : 'local' });
       largar();
       return true;
     },

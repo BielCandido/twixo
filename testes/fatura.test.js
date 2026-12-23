@@ -16,3 +16,6 @@ a(F.proximaCobranca(s,'2026-12-22'),'2026-12-31');a(F.parcelas(nn,{...s,fim:'202
 const velha={id:'v',cartao:'n',valor:100000,parcelas:10,data:'2026-08-20'};
 a(F.vencidasVazias(nn,velha,[],'2026-12-22').join(),'2026-09,2026-10,2026-11,2026-12');
 a(F.vencidasVazias(nn,velha,p,'2026-12-22').join(),'2026-09,2026-10,2026-11');console.log('assinaturas e parcelas antigas ok');
+// Lançamentos fixos das contas
+const fixo={data:'2026-01-31',mensal:true};a(F.repeticoes(fixo,'2026-03-10').slice(0,3).join(),'2026-01-31,2026-02-28,2026-03-31');a(F.repeticoes(fixo,'2026-03-10').length,15);
+a(F.repeticoes({...fixo,fim:'2026-02-28'},'2026-03-10').length,2);a(F.repeticoes({data:'2030-01-01',mensal:true},'2026-03-10').length,0);console.log('fixos ok');

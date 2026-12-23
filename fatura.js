@@ -28,6 +28,12 @@ const Fatura = (() => {
   const cobranca = (compra, n) => diaNoMes(somaMes(compra.data.slice(0, 7), n), +compra.data.slice(8));
   // Primeira cobrança mensal depois de um dia.
   const proximaCobranca = (compra, dia = hoje()) => { let n = 0; while (cobranca(compra, n) <= dia) n++; return cobranca(compra, n); };
+  // Datas de um lançamento mensal de conta, até um ano à frente.
+  const repeticoes = (m, dia = hoje()) => {
+    const ate = diaNoMes(somaMes(dia.slice(0, 7), 12), 31), lista = [];
+    for (let n = 0, data; (data = cobranca(m, n)) <= ate && !(m.fim && data > m.fim); n++) lista.push(data);
+    return lista;
+  };
   // Tudo o que uma compra lança nas faturas. "prevista" é cobrança mensal que ainda não aconteceu.
   const parcelas = (c, compra, dia = hoje()) => {
     if (compra.mensal) {
@@ -67,6 +73,6 @@ const Fatura = (() => {
     return [...new Set(parcelas(c, compra, dia).filter(p => !p.prevista).map(p => p.chave))]
       .filter(k => k < r.atual && dataVencimento(c, k) < dia && !r.total(k) && !c.pagas?.[k]);
   };
-  return { cobranca, proximaCobranca, vencidasVazias, iso, hoje, somaMes, diaNoMes, dataFechamento, dataVencimento, chaveDaCompra, parcelas, resumo };
+  return { cobranca, repeticoes, proximaCobranca, vencidasVazias, iso, hoje, somaMes, diaNoMes, dataFechamento, dataVencimento, chaveDaCompra, parcelas, resumo };
 })();
 if (typeof module !== 'undefined') module.exports = Fatura;

@@ -35,6 +35,7 @@ create table public.contas (
   nome text not null check (length(nome) between 1 and 30),
   tema text not null,
   saldo bigint not null default 0, -- saldo inicial; o atual soma os movimentos
+  meta bigint check (meta > 0), -- preenchida só nos cofrinhos
   criada bigint not null default 0,
   primary key (user_id, id)
 );
@@ -50,13 +51,16 @@ create table public.movimentos (
   data date not null,
   destino text,
   fatura text,
+  mensal boolean not null default false,
+  fim date,
   criada bigint not null default 0,
   primary key (user_id, id),
   foreign key (user_id, conta) references public.contas (user_id, id) on delete cascade
 );
 create index movimentos_por_conta on public.movimentos (user_id, conta);
 
--- Preferências em número, como a meta de gastos do mês (id 'meta').
+-- Preferências em número, como a meta de gastos do mês (id 'meta')
+-- e os limites por categoria (id 'limite-combustivel').
 create table public.ajustes (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   id text not null check (length(id) between 1 and 40),

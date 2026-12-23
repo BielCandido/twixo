@@ -1,6 +1,6 @@
 # Twixo
 
-App web para acompanhar cartões de crédito: limite, compras, parcelas, assinaturas, contas com saldo, faturas, resumo do mês, meta de gastos e limites por categoria. Funciona no iPhone, no Android e no computador, e pode ser instalado na tela inicial.
+App web para acompanhar cartões de crédito: limite, compras, parcelas, assinaturas, contas com saldo, entradas e gastos fixos, cofrinhos, faturas, resumo do mês, meta de gastos e limites por categoria. Funciona no iPhone, no Android e no computador, e pode ser instalado na tela inicial.
 
 É HTML, CSS e JavaScript puros, sem etapa de build.
 
@@ -32,6 +32,8 @@ Cada conta só vê os próprios cartões, contas e compras. Isso é garantido no
 ## Hospedar
 
 Qualquer hospedagem de site estático com HTTPS serve. A pasta inteira é o site.
+
+Na Vercel, `vercel.json` define os cabeçalhos de segurança. Se trocar de projeto no Supabase, atualize também o endereço em `connect-src`.
 
 ## Instalar no celular
 
