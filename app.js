@@ -144,7 +144,7 @@ function telaEntrar() {
 function telaInicio() {
   if (!dados.cartoes.length && !dados.contas.length) return `${topoInicio()}
     <section class="vazio"><div class="carteira fechada"><span class="botao-couro"></span></div>
-    <h1>Sua carteira está vazia</h1><p>Adicione um cartão para acompanhar limite e fatura, ou uma conta para acompanhar o saldo.</p>
+    <h1>Sua carteira está vazia</h1><p>Adicione um cartão para acompanhar limite e fatura, ou uma conta para acompanhar o saldo. Os limites por categoria ficam no Resumo.</p>
     <button class="pri" data-acao="novo-cartao">${ico(I.mais)}Adicionar cartão</button><br><button class="elo" data-acao="nova-conta">Adicionar conta</button></section>`;
   const rs = dados.cartoes.map(c => [c, res(c)]);
   const total = rs.reduce((s, [, r]) => s + r.total(r.foco), 0);
@@ -228,7 +228,6 @@ function telaConta(c) {
 const metaValor = () => dados.ajustes.find(a => a.id === 'meta')?.valor || 0;
 let mesResumo = null, busca = { texto: '', cartao: '', categoria: '', max: 60 };
 function telaResumo() {
-  if (!dados.cartoes.length && !dados.contas.length) return telaInicio();
   const rs = dados.cartoes.map(c => [c, res(c)]);
   const atual = rs.map(([, r]) => r.atual).sort()[0] || Fatura.hoje().slice(0, 7), k = mesResumo || atual, meta = metaValor();
   // Cartão conta no mês em que a fatura vence; gasto pela conta, no mês em que saiu.
