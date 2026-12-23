@@ -1,6 +1,6 @@
 # Twixo
 
-App web para acompanhar cartões de crédito: limite, compras, parcelas, assinaturas, contas com saldo, faturas, resumo do mês e meta de gastos. Funciona no iPhone, no Android e no computador, e pode ser instalado na tela inicial.
+App web para acompanhar cartões de crédito: limite, compras, parcelas, assinaturas, contas com saldo, faturas, resumo do mês, meta de gastos e limites por categoria. Funciona no iPhone, no Android e no computador, e pode ser instalado na tela inicial.
 
 É HTML, CSS e JavaScript puros, sem etapa de build.
 

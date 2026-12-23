@@ -25,7 +25,7 @@ const Store = (() => {
       ['ex3', 'Farmácia', 6435, 'saude', 3], ['ex1', 'Spotify', 2390, 'assinaturas', 5],
       ['ex2', 'Cinema', 5600, 'lazer', 5], ['ex3', 'Cafeteira', 38900, 'casa', 9, 3],
       ['ex2', 'Feira', 7120, 'mercado', 8], ['ex1', 'Pizza', 7490, 'comida', 10],
-      ['ex2', 'Gasolina', 18000, 'transporte', 12], ['ex3', 'Presente da mãe', 15990, 'outros', 13],
+      ['ex2', 'Gasolina', 18000, 'combustivel', 12], ['ex3', 'Presente da mãe', 15990, 'outros', 13],
     ].map(([cartao, nome, valor, categoria, atras, parcelas = 1], i) =>
       ({ id: 'exc' + i, cartao, nome, valor, categoria, data: dia(atras), parcelas, criada: -i }));
     Object.assign(compras.find(p => p.nome === 'Spotify'), { mensal: true });
@@ -37,7 +37,7 @@ const Store = (() => {
       ['exa', 'entrada', 'Salário', 280000, 'entrada', 4], ['exa', 'saida', 'Padaria', 1850, 'comida', 1], ['exa', 'saida', 'Conta de luz', 14230, 'casa', 3],
       ['exa', 'transferencia', 'Guardar um pouco', 20000, 'transferencia', 3, 'exb'], ['exb', 'saida', 'Recarga do celular', 3000, 'outros', 2],
     ].map(([conta, tipo, nome, valor, categoria, atras, destino = null], i) => ({ id: 'exm' + i, conta, tipo, nome, valor, categoria, data: dia(atras), destino, fatura: null, criada: -i }));
-    return { cartoes, contas, compras, movimentos, ajustes: [{ id: 'meta', valor: 200000 }], exemplo: true };
+    return { cartoes, contas, compras, movimentos, ajustes: [{ id: 'meta', valor: 200000 }, { id: 'limite-mercado', valor: 60000 }, { id: 'limite-combustivel', valor: 25000 }, { id: 'limite-comida', valor: 20000 }], exemplo: true };
   }
   const ler = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };

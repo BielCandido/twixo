@@ -142,3 +142,6 @@ input:disabled,select:disabled{opacity:.5}
 .conta.nova:nth-child(odd){grid-column:1/-1;flex-direction:row;min-height:60px}
 .google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;border-radius:27px;border:1px solid #747775;background:#fff;color:#1f1f1f;font-weight:600;font-size:16px}
 .vazio .ou{display:flex;align-items:center;gap:14px;margin:16px 0 4px}.ou::before,.ou::after{content:"";flex:1;border-top:1px solid var(--costura)}
+.limitado>span:not(.medidor){display:flex;justify-content:space-between;align-items:baseline;gap:12px}.limitado .medidor{margin:7px 0 5px}.limitado small{white-space:normal}.limitado small:last-child{flex:none}.novo-limite+.dica{margin-top:10px}.passou .medidor i{background:var(--erro)}.passou .val,.passou small:last-child{color:var(--erro)}
+.novo-limite{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:56px;padding:0 16px;margin-top:10px;border:2px dashed var(--costura);border-radius:22px;font-weight:700}
+.cats small{margin-left:4px}

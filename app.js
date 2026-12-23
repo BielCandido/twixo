@@ -33,6 +33,7 @@ const CATEGORIAS = {
   mercado: ['Mercado', 'M3 4h2.5l2.4 11h10l2.1-8H6.5M9 20h.01M17 20h.01'],
   comida: ['Comida', 'M7 3v7a2 2 0 0 0 2-2V3M7 3v18M5 3v5a2 2 0 0 0 2 2M17 21v-7h-3c0-5 1-10 3-11v18'],
   transporte: ['Transporte', 'M4 16v-4l2-6h12l2 6v4zM4 12h16M7 16v3M17 16v3'],
+  combustivel: ['Combustível', 'M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M3.5 20h12M5 10h9M14 12h2a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V9l-3-3'],
   casa: ['Casa', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'],
   saude: ['Saúde', 'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z'],
   lazer: ['Lazer', 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10'],
@@ -72,7 +73,7 @@ function avisar(msg, desfazer) {
     toastEl.append(b);
   }
   toastEl.classList.add('on');
-  relogio = setTimeout(() => toastEl.classList.remove('on'), desfazer ? 7000 : 3000);
+  relogio = setTimeout(() => toastEl.classList.remove('on'), desfazer ? 7000 : msg.length > 30 ? 5000 : 3000);
 }
 const copia = () => JSON.parse(JSON.stringify(dados));
 
@@ -81,13 +82,36 @@ const medidor = (usado, limite) => {
   return `<span class="medidor"><i style="width:${p}%"></i></span>`;
 };
 const rotuloTipo = p => p.mensal ? (p.fim ? ', assinatura encerrada' : ', todo mês') : p.parcelas > 1 ? `, em ${p.parcelas}x` : '';
-const listaCats = porCat => { const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]); return `<ul class="cats">${cats.map(([id, v]) => `<li><span>${esc(cat(id)[0])}</span><b>${brl(v)}</b><i style="width:${v / cats[0][1] * 100}%"></i></li>`).join('')}</ul>`; };
+const listaCats = porCat => { const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]), soma = cats.reduce((s, c) => s + c[1], 0); return `<ul class="cats">${cats.map(([id, v]) => `<li><span>${esc(cat(id)[0])} <small>${Math.round(v / soma * 100) || 'menos de 1'}%</small></span><b>${brl(v)}</b><i style="width:${v / cats[0][1] * 100}%"></i></li>`).join('')}</ul>`; };
 // Uma linha por compra; assinatura vira uma linha por cobrança já feita.
 const lancamentos = () => dados.compras.flatMap(p => {
   if (!p.mensal) return [{ p, data: p.data }];
   const feitas = Fatura.parcelas(cartao(p.cartao), p).filter(x => !x.prevista);
   return feitas.length ? feitas.map(x => ({ p, data: x.data })) : [{ p, data: p.data }];
 }).concat(dados.movimentos.filter(ehGasto).map(p => ({ p, data: p.data }))).sort((a, b) => b.data.localeCompare(a.data) || (b.p.criada || 0) - (a.p.criada || 0));
+// Limites por categoria: ajustes com id "limite-<categoria>". Valem todo mês e contam pela data da compra, não pela fatura.
+const LIMITE = 'limite-';
+const limiteDe = id => dados.ajustes.find(a => a.id === LIMITE + id)?.valor || 0;
+const gastoPorCategoria = () => {
+  const hoje = Fatura.hoje(), soma = {};
+  for (const { p, data } of lancamentos()) if (data <= hoje && data.startsWith(hoje.slice(0, 7))) soma[p.categoria] = (soma[p.categoria] || 0) + p.valor;
+  return soma;
+};
+const comSobra = (msg, id, data) => {
+  const limite = limiteDe(id), hoje = Fatura.hoje();
+  if (!limite || data > hoje || !data.startsWith(hoje.slice(0, 7))) return msg;
+  const sobra = limite - (gastoPorCategoria()[id] || 0);
+  return `${msg}. ${sobra < 0 ? `Passou ${brl(-sobra)} do limite de` : `Sobram ${brl(sobra)} em`} ${cat(id)[0]}.`;
+};
+// "max" mostra só os mais usados, com atalho para o Resumo.
+function blocoLimites(max = 99) {
+  const gasto = gastoPorCategoria(), l = Object.keys(CATEGORIAS).filter(limiteDe).map(id => ({ id, limite: limiteDe(id), usado: gasto[id] || 0 })).sort((a, b) => b.usado / b.limite - a.usado / a.limite);
+  const cabe = l.length < Object.keys(CATEGORIAS).length;
+  return `<div class="titulo"><h2>Limites de ${nomeMes(Fatura.hoje().slice(0, 7))}</h2>${l.length > max ? '<a href="#resumo">Ver todos</a>' : ''}</div>
+  ${l.length ? `<ul class="lista">${l.slice(0, max).map(({ id, limite, usado }) => `<li><button class="linha" data-limite="${id}"><span class="ic">${ico(cat(id)[1])}</span><span class="tx limitado${usado > limite ? ' passou' : ''}">
+    <span><b>${cat(id)[0]}</b><b class="val">${brl(Math.abs(limite - usado))}</b></span>${medidor(usado, limite)}<span><small>Gastou ${brl(usado)} de ${brl(limite)}</small><small>${usado > limite ? 'acima' : 'livres'}</small></span></span></button></li>`).join('')}</ul>` : ''}
+  ${cabe ? `<button class="novo-limite" data-acao="novo-limite">${ico(I.mais)}${l.length ? 'Adicionar limite' : 'Limitar gastos de uma categoria'}</button>` : ''}`;
+}
 const plastico = c => `<div class="plastico" style="${cores(c)}"><b>${esc(c.nome || 'Seu cartão')}</b><span class="chip"></span><span class="num">${c.final ? '•••• ' + esc(c.final) : ''}</span></div>`;
 const linhaCompra = (p, extra) => `<li><button class="linha${extra.prevista ? ' prevista' : ''}" data-${p.conta ? 'mov' : 'compra'}="${esc(p.id)}"><span class="ic">${ico(cat(p.categoria)[1])}</span><span class="tx"><b>${esc(p.nome)}</b><small>${esc(extra.sub)}</small></span><b class="val">${brl(extra.valor)}</b></button></li>`;
 
@@ -142,6 +166,7 @@ function telaInicio() {
   </section><section>
     <h2>Contas</h2>
     <div class="contas">${dados.contas.map(c => `<a class="conta" href="#conta-${esc(c.id)}" style="${cores(c)}"><span>${esc(c.nome)}</span><b>${brl(saldo(c))}</b></a>`).join('')}<button class="conta nova" data-acao="nova-conta">${ico(I.mais)}Adicionar conta</button></div>
+    ${blocoLimites(3)}
     <div class="titulo"><h2>Últimas compras</h2>${recentes.length ? '<a href="#compras">Ver todas</a>' : ''}</div>
     ${recentes.length ? `<ul class="lista">${recentes.map(({ p, data }) => linhaCompra(p, { valor: p.valor, sub: `${dataRelativa(data)}, ${origem(p)?.nome || ''}${rotuloTipo(p)}` })).join('')}</ul>` : `<p class="nada">Nenhuma compra ainda. Toque no + para anotar a primeira.</p>`}
   </section></div>`;
@@ -222,6 +247,8 @@ function telaResumo() {
     <div class="grafico" role="group" aria-label="Gastos por mês">${meta ? `<i class="meta" style="bottom:calc(28px + ${meta / topo} * 170px)"><small>Meta</small></i>` : ''}${meses.map(([m, v]) => `<button data-resumo="${m}" aria-pressed="${m === k}" aria-label="${nomeMes(m)}: ${brl(v)}" title="${nomeMes(m)}: ${brl(v)}"><i class="${m > atual ? 'depois' : ''}" style="height:${v ? Math.max(3, v / topo * 170) : 0}px"></i><small>${MESES[m.slice(5) - 1].slice(0, 3)}</small></button>`).join('')}</div>
     <p class="dica">De ${nomeMes(Fatura.somaMes(atual, 1))} em diante, é o que já está comprometido. Compra no cartão conta no mês em que a fatura vence.</p>
     <button class="sec claro" data-acao="meta">${meta ? 'Mudar meta' : 'Definir meta do mês'}</button>
+    ${blocoLimites()}
+    <p class="dica">Os limites contam no dia da compra, em qualquer cartão ou conta. Compra parcelada conta inteira.</p>
   </section><section>
     ${total ? `<h2>Para onde foi</h2>${listaCats(porCat)}<h2>De onde saiu</h2><ul class="lista">${fontes.map(([c, v, tela, tipo]) => `<li><a class="linha" href="#${tela}-${esc(c.id)}"><span class="mini" style="${cores(c)}"></span><span class="tx"><b>${esc(c.nome)}</b><small>${tipo}</small></span><b class="val">${brl(v)}</b></a></li>`).join('')}</ul>` : '<p class="nada">Nenhum gasto neste mês.</p>'}
   </section></div>`;
@@ -302,6 +329,23 @@ function formMeta() {
   const por = (v, msg) => { const antes = copia(); dados.ajustes = dados.ajustes.filter(a => a.id !== 'meta'); if (v) dados.ajustes.push({ id: 'meta', valor: v }); sheet.close(); gravar(msg, antes); };
   f.onsubmit = ev => { ev.preventDefault(); const v = centavos(f.elements.valor.value); if (!v) return erro(f, 'valor', 'Informe o valor da meta.'); por(v, 'Meta salva'); };
   if (meta) f.querySelector('.apagar').onclick = () => por(0, 'Meta removida');
+}
+function formLimite(id) {
+  const novo = !id, livres = Object.entries(CATEGORIAS).filter(([k]) => !limiteDe(k)), v = novo ? 0 : limiteDe(id), gasto = gastoPorCategoria();
+  const f = abrir(novo ? 'Novo limite' : `Limite de ${cat(id)[0]}`, `
+    ${novo ? `<fieldset class="chips"><legend>Categoria</legend><div>${livres.map(([k, c], i) => `<label><input type="radio" name="categoria" value="${k}" ${i ? '' : 'checked'}><span>${ico(c[1], 18)}${c[0]}</span></label>`).join('')}</div></fieldset>` : ''}
+    <label class="valor">Quero gastar até<span class="rs">R$<input id="l-valor" name="valor" inputmode="numeric" autocomplete="off" placeholder="0,00" value="${v ? num(v) : ''}"></span></label>
+    <p class="dica" id="l-dica"></p><button class="pri">Salvar limite</button>
+    ${novo ? '' : '<div class="botoes"><button type="button" class="apagar neutro" id="l-ver">Ver compras</button><button type="button" class="apagar" id="l-remover">Remover limite</button></div>'}`);
+  const e = f.elements, qual = () => id || e.categoria.value;
+  const dica = () => { $('#l-dica').textContent = `Vale todo mês, até você mudar. Neste mês já foram ${brl(gasto[qual()] || 0)}.`; };
+  mascara(e.valor); f.addEventListener('input', dica); dica();
+  if (!novo) e.valor.focus();
+  const por = (k, valor, msg) => { const antes = copia(); dados.ajustes = dados.ajustes.filter(a => a.id !== LIMITE + k); if (valor) dados.ajustes.push({ id: LIMITE + k, valor }); sheet.close(); gravar(msg, antes); };
+  f.onsubmit = ev => { ev.preventDefault(); const valor = centavos(e.valor.value); if (!valor) return erro(f, 'valor', 'Informe o valor do limite.'); por(qual(), valor, 'Limite salvo'); };
+  if (novo) return;
+  $('#l-remover').onclick = () => por(id, 0, 'Limite removido');
+  $('#l-ver').onclick = () => { busca = { texto: '', cartao: '', categoria: id, max: 60 }; sheet.close(); location.hash = 'compras'; };
 }
 
 const ABAS = [['inicio', 'Carteira', I.carteira], ['resumo', 'Resumo', I.barras], null, ['compras', 'Compras', I.lista], ['ajustes', 'Ajustes', I.ajustes]];
@@ -389,7 +433,7 @@ function formMov(m, tipo, de) {
     if (!conta(v.conta) || (v.destino && !conta(v.destino))) return erro(f, 'conta', 'Esta conta foi removida. Escolha outra.');
     if (novo) dados.movimentos.push({ id: Store.novoId(), criada: Date.now(), tipo: t, fatura: null, ...v });
     else { const x = dados.movimentos.find(y => y.id === m.id); if (!x) { sheet.close(); return avisar('Este lançamento foi apagado em outro aparelho.'); } Object.assign(x, v); }
-    sheet.close(); gravar(novo ? { entrada: 'Entrada adicionada', saida: 'Gasto adicionado', transferencia: 'Transferência feita' }[t] : 'Lançamento salvo');
+    sheet.close(); gravar(comSobra(novo ? { entrada: 'Entrada adicionada', saida: 'Gasto adicionado', transferencia: 'Transferência feita' }[t] : 'Lançamento salvo', v.categoria, v.data));
   };
   if (!novo) f.querySelector('.apagar').onclick = () => { const antes = copia(); dados.movimentos = dados.movimentos.filter(x => x.id !== m.id); sheet.close(); gravar('Lançamento apagado', antes); };
 }
@@ -498,7 +542,7 @@ function formCompra(p, modelo) {
     if (novo && conta(v.cartao)) {
       if (v.data < '2000-01-01') return erro(f, 'data', 'Confira o ano da data.');
       dados.movimentos.push({ id: Store.novoId(), criada: Date.now(), conta: v.cartao, tipo: 'saida', nome, valor, categoria: v.categoria, data: v.data, destino: null, fatura: null });
-      sheet.close(); return gravar('Compra adicionada');
+      sheet.close(); return gravar(comSobra('Compra adicionada', v.categoria, v.data));
     }
     if (!cartao(v.cartao)) return erro(f, 'cartao', 'Este cartão foi removido. Escolha outro.');
     if (valor < v.parcelas) return erro(f, 'valor', 'O valor é pequeno demais para tantas parcelas.');
@@ -513,7 +557,7 @@ function formCompra(p, modelo) {
       x.fim = Fatura.hoje();
     }
     else { const x = dados.compras.find(y => y.id === p.id); if (!x) { sheet.close(); return avisar('Esta compra foi apagada em outro aparelho.'); } Object.assign(x, v); }
-    sheet.close(); gravar(novo ? 'Compra adicionada' : 'Compra salva');
+    sheet.close(); gravar(comSobra(novo ? 'Compra adicionada' : 'Compra salva', v.categoria, v.data));
   };
   if (emCurso) $('#p-encerrar').onclick = () => {
     const antes = copia(), x = dados.compras.find(y => y.id === p.id); if (x) x.fim = Fatura.hoje();
@@ -567,10 +611,11 @@ async function esqueci() {
   try { await Store.recuperar(email); f.querySelector('.dica').textContent = 'Se este e-mail tiver conta, o link para trocar a senha chega em instantes.'; } catch (e) { erro(f, 'email', e.message); }
 }
 app.addEventListener('click', ev => {
-  const b = ev.target.closest('[data-acao],[data-compra],[data-mov],[data-mes],[data-resumo]'); if (!b) return;
+  const b = ev.target.closest('[data-acao],[data-compra],[data-mov],[data-mes],[data-resumo],[data-limite]'); if (!b) return;
   const c = cartao(idDaTela());
   if (b.dataset.compra) return formCompra(dados.compras.find(p => p.id === b.dataset.compra));
   if (b.dataset.mov) { const m = dados.movimentos.find(x => x.id === b.dataset.mov); return formMov(m); }
+  if (b.dataset.limite) return formLimite(b.dataset.limite);
   if (b.dataset.resumo) { mesResumo = b.dataset.resumo; desenhar(); return app.querySelector(`[data-resumo="${mesResumo}"]`).focus({ preventScroll: true }); }
   if (b.dataset.mes) {
     mesVisto = Fatura.somaMes(mesVisto || (c ? res(c).foco : Fatura.hoje().slice(0, 7)), +b.dataset.mes); desenhar();
@@ -579,7 +624,7 @@ app.addEventListener('click', ev => {
   const antes = copia();
   ({
     'novo-cartao': () => formCartao(), 'editar-cartao': () => formCartao(c), 'nova-compra': () => formCompra(),
-    conta: formConta, esqueci, google: entrarGoogle, meta: formMeta, planilha, mais: () => { busca.max += 60; $('#resultado').innerHTML = resultado(); },
+    conta: formConta, esqueci, google: entrarGoogle, meta: formMeta, 'novo-limite': () => formLimite(), planilha, mais: () => { busca.max += 60; $('#resultado').innerHTML = resultado(); },
     copia: () => baixar(`twixo-copia-${Fatura.hoje()}.json`, 'application/json', JSON.stringify(Store.normalizar(dados), null, 1)), restaurar: () => $('#arquivo').click(), 'trocar-modo': () => { const v = $('#c-email').value; modo = modo === 'criar' ? 'entrar' : 'criar'; desenhar(); $('#c-email').value = v; },
     zerar: () => { dados = Store.vazio(); gravar('Exemplos removidos', antes); },
     'nova-conta': () => formContaBanco(), 'editar-conta': () => formContaBanco(contaDaTela()),
