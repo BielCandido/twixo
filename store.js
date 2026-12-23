@@ -73,7 +73,7 @@ const Store = (() => {
     avisar(); sincronizar();
   }
   function largar() {
-    if (usuario) { esquecer(chave()); esquecer(ULTIMO); }
+    if (usuario) { esquecer(chave()); esquecer(ULTIMO); avisos.atual().then(s => s?.unsubscribe()).catch(() => {}); }
     usuario = null; dados = vazio(); base = vazio();
     avisar();
   }
@@ -156,6 +156,31 @@ const Store = (() => {
     document.addEventListener('visibilitychange', () => document.hidden || sincronizar());
   }
 
+  // Avisos de fatura neste aparelho.
+  const avisos = {
+    async atual() { return remoto && 'serviceWorker' in navigator && 'PushManager' in window ? (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription() ?? null : null; },
+    async funcao(acao) {
+      const { data } = await sb.auth.getSession();
+      const r = await fetch(cfg.supabaseUrl + '/functions/v1/avisar', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseChave, Authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ acao }) });
+      if (!r.ok) throw new Error('avisos');
+      return r.json();
+    },
+    async anotar(s) { const { endpoint, keys } = s.toJSON(); conferir(await sb.from('avisos').upsert({ endereco: endpoint, p256dh: keys.p256dh, auth: keys.auth }, { onConflict: 'endereco' })); },
+    async ligar() {
+      const registro = await navigator.serviceWorker.ready, { chave } = await avisos.funcao('chave');
+      await (await avisos.atual())?.unsubscribe();
+      const b = atob(chave.replace(/-/g, '+').replace(/_/g, '/'));
+      const s = await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(b, c => c.charCodeAt(0)) });
+      try { await avisos.anotar(s); } catch (e) { await s.unsubscribe(); throw e; }
+    },
+    async desligar() {
+      const s = await avisos.atual(); if (!s) return;
+      // Mesmo sem internet para apagar a linha, o aparelho deixa de receber.
+      try { await sb.from('avisos').delete().eq('endereco', s.endpoint); } finally { await s.unsubscribe(); }
+    },
+    testar: () => avisos.funcao('teste'),
+  };
+
   const ERROS = {
     invalid_credentials: 'E-mail ou senha incorretos.', email_not_confirmed: 'Confirme seu e-mail pelo link que enviamos e entre de novo.',
     user_already_exists: 'Este e-mail já tem conta. Toque em “Já tenho conta”.', weak_password: 'Escolha uma senha mais forte, com pelo menos 8 caracteres.',
@@ -169,7 +194,7 @@ const Store = (() => {
   };
   const volta = () => location.origin + location.pathname;
   return {
-    remoto, novoId, vazio, normalizar, iniciar, salvar, sincronizar,
+    remoto, avisos, novoId, vazio, normalizar, iniciar, salvar, sincronizar,
     entrar: (email, password) => auth(sb.auth.signInWithPassword({ email, password })),
     // O botão só aparece depois que o Google é ligado no painel do Supabase.
     temGoogle: () => fetch(cfg.supabaseUrl + '/auth/v1/settings', { headers: { apikey: cfg.supabaseChave } }).then(r => r.json()).then(s => !!s.external?.google).catch(() => false),
@@ -190,6 +215,7 @@ const Store = (() => {
     async sair(mesmoAssim, todos) {
       await sincronizar();
       if (!mesmoAssim && (rodando || JSON.stringify(dados) !== JSON.stringify(base))) return false;
+      await avisos.desligar().catch(() => {});
       await sb.auth.signOut({ scope: todos ? 'global' : 'local' });
       largar();
       return true;

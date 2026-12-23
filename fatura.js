@@ -75,4 +75,4 @@ const Fatura = (() => {
   };
   return { cobranca, repeticoes, proximaCobranca, vencidasVazias, iso, hoje, somaMes, diaNoMes, dataFechamento, dataVencimento, chaveDaCompra, parcelas, resumo };
 })();
-if (typeof module !== 'undefined') module.exports = Fatura;
+if (typeof module !== 'undefined') module.exports = Fatura; else globalThis.Fatura = Fatura;

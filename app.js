@@ -334,6 +334,38 @@ app.addEventListener('input', ev => {
   if (campo) { busca[campo] = ev.target.value; busca.max = 60; $('#resultado').innerHTML = resultado(); }
 });
 
+/* Avisos de fatura no celular */
+let avisosLigados = false;
+const ehIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const instalado = navigator.standalone || matchMedia('(display-mode:standalone)').matches;
+const podeAvisar = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:';
+async function verAvisos() {
+  if (!podeAvisar || !usuario) return;
+  const s = await Store.avisos.atual().catch(() => null), antes = avisosLigados;
+  avisosLigados = !!s && Notification.permission === 'granted';
+  if (avisosLigados !== antes && location.hash === '#ajustes' && !sheet.open) desenhar();
+}
+function blocoAvisos() {
+  if (!usuario) return '';
+  const passo = !podeAvisar ? `<p>${ehIphone && !instalado ? 'No iPhone, os avisos funcionam com o Twixo instalado. No Safari, toque em Compartilhar e em <b>Adicionar à Tela de Início</b>. Depois abra o app por lá e volte aqui.' : 'Este navegador não recebe avisos. Tente pelo celular.'}</p>`
+    : Notification.permission === 'denied' ? '<p>Os avisos do Twixo estão bloqueados neste aparelho. Libere as notificações nas configurações do celular ou do navegador e volte aqui.</p>'
+    : avisosLigados ? '<p>Ligados neste aparelho. Você recebe um aviso 3 dias antes de cada fatura vencer e outro no dia.</p><div class="botoes"><button class="sec claro" data-acao="testar-aviso">Enviar um teste</button><button class="sec claro" data-acao="desligar-avisos">Desligar</button></div>'
+    : '<p>Receba um aviso 3 dias antes de cada fatura vencer e outro no dia, mesmo com o app fechado.</p><button class="sec claro" data-acao="ligar-avisos">Ligar avisos</button>';
+  return `<h2>Avisos de fatura</h2><div class="bloco">${passo}</div>`;
+}
+async function mexerAvisos(botao, oQue) {
+  botao.disabled = true;
+  try {
+    if (oQue === 'ligar') {
+      if (await Notification.requestPermission() !== 'granted') { desenhar(); return avisar('Sem a permissão, o celular não mostra os avisos.'); }
+      await Store.avisos.ligar(); avisosLigados = true; desenhar();
+      avisar((await Store.avisos.testar().catch(() => ({}))).enviados ? 'Avisos ligados. Enviamos um de teste.' : 'Avisos ligados');
+    } else if (oQue === 'testar') avisar((await Store.avisos.testar()).enviados ? 'Teste enviado' : 'O teste não saiu. Desligue os avisos e ligue de novo.');
+    else { await Store.avisos.desligar(); avisosLigados = false; desenhar(); avisar('Avisos desligados'); }
+  } catch { avisar('Não deu certo agora. Confira a internet e tente de novo.'); verAvisos(); }
+  botao.disabled = false;
+}
+
 // Dentro da prévia o navegador não deixa baixar arquivos.
 const podeBaixar = self === top;
 function telaAjustes() {
@@ -341,6 +373,7 @@ function telaAjustes() {
   return `<h1 class="pagina">Ajustes</h1><div class="estreita">
   ${usuario ? `<h2>Sua conta no Twixo</h2><div class="bloco"><p>Você entrou como <b>${esc(usuario.email)}</b>.</p><button class="sec claro" data-acao="conta">Sair</button></div>` : ''}
   <h2>Meta do mês</h2><div class="bloco"><p>${meta ? `Você quer gastar até <b>${brl(meta)}</b> por mês.` : 'Escolha quanto você quer gastar por mês, somando cartões e contas.'}</p><button class="sec claro" data-acao="meta">${meta ? 'Mudar meta' : 'Definir meta'}</button></div>
+  ${blocoAvisos()}
   ${dados.cartoes.length + normais().length ? `<h2>Importar do banco</h2><div class="bloco"><p>Traga a fatura ou o extrato em CSV ou OFX. O arquivo é lido no seu aparelho e você confere tudo antes de salvar.</p><button class="sec claro" data-acao="importar">Escolher arquivo</button></div>` : ''}
   <h2>Seus dados</h2><div class="bloco">${podeBaixar ? `<p>Baixe as compras em planilha ou guarde uma cópia de tudo.${usuario ? '' : ' Os dados ficam só neste navegador, então vale guardar uma cópia de vez em quando.'}</p><div class="botoes"><button class="sec claro" data-acao="planilha">Baixar planilha</button><button class="sec claro" data-acao="copia">Baixar cópia</button><button class="sec claro" data-acao="restaurar">Restaurar cópia</button></div><input type="file" id="arquivo" accept=".json,application/json" hidden>` : '<p>Os dados desta prévia ficam só neste navegador.</p>'}</div></div>`;
 }
@@ -791,6 +824,7 @@ app.addEventListener('click', ev => {
   const antes = copia();
   ({
     'novo-cartao': () => formCartao(), 'editar-cartao': () => formCartao(c), 'nova-compra': () => formCompra(),
+    'ligar-avisos': () => mexerAvisos(b, 'ligar'), 'testar-aviso': () => mexerAvisos(b, 'testar'), 'desligar-avisos': () => mexerAvisos(b, 'desligar'),
     conta: formConta, esqueci, google: entrarGoogle, ocultar: () => { oculto = !oculto; try { oculto ? localStorage.setItem(OCULTAR, '1') : localStorage.removeItem(OCULTAR); } catch {} desenhar(); $('[data-acao=ocultar]').focus({ preventScroll: true }); }, importar: escolherArquivo, meta: formMeta, 'novo-limite': () => formLimite(), planilha, mais: () => { busca.max += 60; $('#resultado').innerHTML = resultado(); },
     copia: () => baixar(`twixo-copia-${Fatura.hoje()}.json`, 'application/json', JSON.stringify(Store.normalizar(dados), null, 1)), restaurar: () => $('#arquivo').click(), 'trocar-modo': () => { const v = $('#c-email').value; modo = modo === 'criar' ? 'entrar' : 'criar'; desenhar(); $('#c-email').value = v; },
     zerar: () => { dados = Store.vazio(); gravar('Exemplos removidos', antes); },
@@ -826,6 +860,7 @@ Store.iniciar(s => {
   dados = s.dados; usuario = s.usuario; situacao = s.situacao; pronto = true;
   if (!parada) desenhar();
   if (Store.remoto && !usuario) verGoogle();
+  if (!usuario) avisosLigados = false; else if (!mesma) verAvisos();
   // Na abertura, os cartões entram na carteira uma única vez.
   if (estreia) { document.body.classList.add('estreia'); setTimeout(() => document.body.classList.remove('estreia'), 1200); }
 }, formNovaSenha).then(() => { const m = Store.erroDeVolta(); if (m && $('.entrar .erro')) $('.entrar .erro').textContent = m; });
@@ -838,5 +873,9 @@ document.addEventListener('visibilitychange', async () => {
   // Os dados já estão salvos no aparelho; só não interrompe um formulário aberto nem o login.
   if (antes && agora && antes !== agora && !sheet.open && (usuario || !Store.remoto)) location.reload();
 });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Tocou num aviso com o app já aberto.
+  navigator.serviceWorker.addEventListener('message', ev => { if (/^#[\w-]+$/.test(ev.data?.tela) && !sheet.open) location.hash = ev.data.tela; });
+}
 }

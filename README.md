@@ -37,6 +37,15 @@ Na Vercel, `vercel.json` define os cabeçalhos de segurança. Se trocar de proje
 
 O plano grátis do Supabase pausa projetos com pouco uso. Para evitar isso, a Vercel chama `api/acordar.mjs` uma vez por dia. O horário fica em `crons`, no `vercel.json`.
 
+## Avisos de fatura
+
+O banco chama a função `supabase/functions/avisar` todo dia às 9h. Ela avisa 3 dias antes do vencimento e no dia, se a fatura não estiver marcada como paga.
+
+1. No Supabase, em Edge Functions, publique a função `avisar` com os dois arquivos da pasta e desligue "Verify JWT".
+2. No SQL Editor, rode `supabase/avisos.sql`. As chaves são criadas no próprio banco; não há nada para copiar.
+
+`fatura.js` existe também na pasta da função. Se mudar as regras, copie o arquivo de novo e publique a função. Teste: `node testes/avisar.test.mjs`.
+
 ## Instalar no celular
 
 - iPhone: no Safari, Compartilhar > Adicionar à Tela de Início.
