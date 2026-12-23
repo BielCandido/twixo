@@ -147,3 +147,10 @@ input:disabled,select:disabled{opacity:.5}
 .cats small{margin-left:4px}
 .lembrete{color:#3d0a1c;text-decoration:none;min-height:48px;padding-right:16px;margin-bottom:10px;font-weight:600}.lembrete+.duas{margin-top:20px}
 .entrar .google+.erro{margin-top:14px}
+.cats .compara{grid-column:1/-1;margin:0}
+form h3{font:700 18px/1.2 Gabarito,sans-serif;margin:22px 0 4px}form h3 small{font-weight:600}
+.importada{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 12px;padding:12px 0}.importada+.importada{border-top:1px solid var(--linha)}
+.importada input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;width:24px;height:24px;margin:0;padding:0;accent-color:var(--pri)}
+.importada select,.importada .fixa{grid-column:2/-1}.importada select{height:44px;margin-top:4px}
+.fixo{position:sticky;bottom:0;margin:0 -20px calc(-24px - env(safe-area-inset-bottom,0px));padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));background:var(--sup)}.fixo .pri{width:100%;white-space:normal}
+#i-lista>:first-child{margin-top:0}

@@ -1,6 +1,6 @@
 # Twixo
 
-App web para acompanhar cartões de crédito: limite, compras, parcelas, assinaturas, contas com saldo, entradas e gastos fixos, cofrinhos, faturas, resumo do mês, meta de gastos e limites por categoria. Funciona no iPhone, no Android e no computador, e pode ser instalado na tela inicial.
+App web para acompanhar cartões de crédito: limite, compras, parcelas, assinaturas, contas com saldo, entradas e gastos fixos, cofrinhos, importação de fatura, faturas, resumo do mês, meta de gastos e limites por categoria. Funciona no iPhone, no Android e no computador, e pode ser instalado na tela inicial.
 
 É HTML, CSS e JavaScript puros, sem etapa de build.
 
@@ -43,6 +43,7 @@ Na Vercel, `vercel.json` define os cabeçalhos de segurança. Se trocar de proje
 ## Arquivos
 
 - `fatura.js`: regras de fechamento, vencimento e parcelas. Teste: `node testes/fatura.test.js`.
+- `importar.js`: leitura de CSV e OFX dos bancos e sugestão de categoria. Teste: `node testes/importar.test.js`.
 - `store.js`: dados, login e sincronização.
 - `app.js` e `style.css`: telas.
 - `sw.js`: abre o app sem internet.
