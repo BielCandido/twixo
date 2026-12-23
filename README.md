@@ -33,7 +33,9 @@ Cada conta só vê os próprios cartões, contas e compras. Isso é garantido no
 
 Qualquer hospedagem de site estático com HTTPS serve. A pasta inteira é o site.
 
-Na Vercel, `vercel.json` define os cabeçalhos de segurança. Se trocar de projeto no Supabase, atualize também o endereço em `connect-src`.
+Na Vercel, `vercel.json` define os cabeçalhos de segurança. Se trocar de projeto no Supabase, atualize também o endereço em `connect-src` e em `api/acordar.mjs`.
+
+O plano grátis do Supabase pausa projetos com pouco uso. Para evitar isso, a Vercel chama `api/acordar.mjs` uma vez por dia. O horário fica em `crons`, no `vercel.json`.
 
 ## Instalar no celular
 
@@ -46,4 +48,6 @@ Na Vercel, `vercel.json` define os cabeçalhos de segurança. Se trocar de proje
 - `importar.js`: leitura de CSV e OFX dos bancos e sugestão de categoria. Teste: `node testes/importar.test.js`.
 - `store.js`: dados, login e sincronização.
 - `app.js` e `style.css`: telas.
+- `privacidade.html`: página de privacidade, exigida pelo Google para liberar o login a todos.
+- `api/acordar.mjs`: consulta diária que evita a pausa do banco.
 - `sw.js`: abre o app sem internet.

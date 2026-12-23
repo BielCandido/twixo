@@ -21,5 +21,8 @@
         }
       ]
     }
+  ],
+  "crons": [
+    { "path": "/api/acordar", "schedule": "0 12 * * *" }
   ]
 }

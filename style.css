@@ -154,3 +154,5 @@ form h3{font:700 18px/1.2 Gabarito,sans-serif;margin:22px 0 4px}form h3 small{fo
 .importada select,.importada .fixa{grid-column:2/-1}.importada select{height:44px;margin-top:4px}
 .fixo{position:sticky;bottom:0;margin:0 -20px calc(-24px - env(safe-area-inset-bottom,0px));padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));background:var(--sup)}.fixo .pri{width:100%;white-space:normal}
 #i-lista>:first-child{margin-top:0}
+.texto{max-width:640px;margin:0 auto;padding:32px 20px 64px}.texto h1{font-size:32px}.texto h2{font-size:21px;margin:32px 0 8px}.texto p{margin:12px 0 0}.texto h2+p{margin-top:0}.texto a{color:inherit;font-weight:600}.texto .data{color:var(--sub);margin-top:32px}
+a.elo{display:inline-flex;align-items:center;margin-top:8px;color:var(--sub);font-weight:600}

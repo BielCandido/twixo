@@ -89,3 +89,9 @@ create policy "cada um com seus ajustes" on public.ajustes for all to authentica
 
 revoke all on public.cartoes, public.compras, public.contas, public.movimentos, public.ajustes from anon;
 grant select, insert, update, delete on public.cartoes, public.compras, public.contas, public.movimentos, public.ajustes to authenticated;
+
+-- Usada por api/acordar.mjs para o projeto grátis não pausar. Só devolve a hora.
+create or replace function public.acordar() returns timestamptz
+  language sql volatile security invoker set search_path = '' as 'select pg_catalog.now()';
+revoke all on function public.acordar() from public;
+grant execute on function public.acordar() to anon;

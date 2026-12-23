@@ -177,7 +177,7 @@ function telaEntrar() {
   const criar = modo === 'criar';
   if (soGoogle) return `<section class="vazio entrar"><div class="carteira fechada"><span class="botao-couro"></span></div>
   <h1>Twixo</h1><p>Entre para abrir sua carteira.</p>
-  <button class="google" data-acao="google">${LOGO_GOOGLE}Continuar com o Google</button><p class="erro" role="alert"></p></section>`;
+  <button class="google" data-acao="google">${LOGO_GOOGLE}Continuar com o Google</button><p class="erro" role="alert"></p><a class="elo" href="privacidade.html">Privacidade</a></section>`;
   return `<section class="vazio entrar"><div class="carteira fechada"><span class="botao-couro"></span></div>
   <h1>Twixo</h1><p>${criar ? 'Crie sua conta para usar a mesma carteira em qualquer aparelho.' : 'Entre para abrir sua carteira.'}</p>
   ${comGoogle ? `<button class="google" data-acao="google">${LOGO_GOOGLE}Continuar com o Google</button><p class="ou"><span>ou</span></p>` : ''}
@@ -185,7 +185,7 @@ function telaEntrar() {
   <label>Senha<input id="c-senha" name="senha" type="password" autocomplete="${criar ? 'new-password' : 'current-password'}" ${criar ? 'placeholder="Pelo menos 8 caracteres"' : ''}></label>
   <p class="erro" role="alert"></p><p class="dica" role="status"></p>
   <button class="pri">${criar ? 'Criar conta' : 'Entrar'}</button></form>
-  <button class="elo" data-acao="trocar-modo">${criar ? 'Já tenho conta' : 'Criar conta'}</button>${criar ? '' : '<button class="elo" data-acao="esqueci">Esqueci a senha</button>'}</section>`;
+  <button class="elo" data-acao="trocar-modo">${criar ? 'Já tenho conta' : 'Criar conta'}</button>${criar ? '' : '<button class="elo" data-acao="esqueci">Esqueci a senha</button>'}<br><a class="elo" href="privacidade.html">Privacidade</a></section>`;
 }
 function telaInicio() {
   if (!dados.cartoes.length && !dados.contas.length) return `${topoInicio()}
