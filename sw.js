@@ -1,5 +1,5 @@
 // Deixa o app abrir sem internet. Busca sempre a versão nova primeiro.
-const CACHE = 'twixo-1';
+const CACHE = 'twixo-2';
 const ARQUIVOS = ['./', 'style.css', 'config.js', 'vendor/supabase.js', 'fatura.js', 'store.js', 'app.js', 'manifest.webmanifest', 'icones/icone-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => clients.claim())));

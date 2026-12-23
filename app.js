@@ -92,10 +92,25 @@ const plastico = c => `<div class="plastico" style="${cores(c)}"><b>${esc(c.nome
 const linhaCompra = (p, extra) => `<li><button class="linha${extra.prevista ? ' prevista' : ''}" data-${p.conta ? 'mov' : 'compra'}="${esc(p.id)}"><span class="ic">${ico(cat(p.categoria)[1])}</span><span class="tx"><b>${esc(p.nome)}</b><small>${esc(extra.sub)}</small></span><b class="val">${brl(extra.valor)}</b></button></li>`;
 
 const topoInicio = () => `<header class="marca"><b>Twixo</b>${situacao === 'ok' ? '' : `<span role="status">${situacao === 'offline' ? 'Sem internet. Salvo neste aparelho.' : 'Falha ao sincronizar. Salvo neste aparelho.'}</span>`}</header>`;
+const LOGO_GOOGLE = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+let comGoogle = false;
+async function verGoogle() {
+  if (comGoogle || !Store.remoto || !await Store.temGoogle()) return;
+  comGoogle = true;
+  if (usuario || !$('#f-conta')) return;
+  const { email, senha } = $('#f-conta').elements, antes = [email.value, senha.value], aviso = $('#f-conta .erro').textContent, foco = document.activeElement?.id;
+  desenhar();
+  $('#c-email').value = antes[0]; $('#c-senha').value = antes[1]; $('#f-conta .erro').textContent = aviso;
+  if (foco) document.getElementById(foco)?.focus();
+}
+async function entrarGoogle() {
+  try { await Store.google(); } catch (e) { $('#f-conta .erro').textContent = e.message; }
+}
 function telaEntrar() {
   const criar = modo === 'criar';
   return `<section class="vazio entrar"><div class="carteira fechada"><span class="botao-couro"></span></div>
   <h1>Twixo</h1><p>${criar ? 'Crie sua conta para usar a mesma carteira em qualquer aparelho.' : 'Entre para abrir sua carteira.'}</p>
+  ${comGoogle ? `<button class="google" data-acao="google">${LOGO_GOOGLE}Continuar com o Google</button><p class="ou"><span>ou</span></p>` : ''}
   <form id="f-conta" novalidate><label>E-mail<input id="c-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
   <label>Senha<input id="c-senha" name="senha" type="password" autocomplete="${criar ? 'new-password' : 'current-password'}" ${criar ? 'placeholder="Pelo menos 8 caracteres"' : ''}></label>
   <p class="erro" role="alert"></p><p class="dica" role="status"></p>
@@ -564,7 +579,7 @@ app.addEventListener('click', ev => {
   const antes = copia();
   ({
     'novo-cartao': () => formCartao(), 'editar-cartao': () => formCartao(c), 'nova-compra': () => formCompra(),
-    conta: formConta, esqueci, meta: formMeta, planilha, mais: () => { busca.max += 60; $('#resultado').innerHTML = resultado(); },
+    conta: formConta, esqueci, google: entrarGoogle, meta: formMeta, planilha, mais: () => { busca.max += 60; $('#resultado').innerHTML = resultado(); },
     copia: () => baixar(`twixo-copia-${Fatura.hoje()}.json`, 'application/json', JSON.stringify(Store.normalizar(dados), null, 1)), restaurar: () => $('#arquivo').click(), 'trocar-modo': () => { const v = $('#c-email').value; modo = modo === 'criar' ? 'entrar' : 'criar'; desenhar(); $('#c-email').value = v; },
     zerar: () => { dados = Store.vazio(); gravar('Exemplos removidos', antes); },
     'nova-conta': () => formContaBanco(), 'editar-conta': () => formContaBanco(contaDaTela()),
@@ -597,8 +612,9 @@ Store.iniciar(s => {
   const parada = mesma && Store.remoto && !s.usuario;
   dados = s.dados; usuario = s.usuario; situacao = s.situacao; pronto = true;
   if (!parada) desenhar();
+  if (Store.remoto && !usuario) verGoogle();
   // Na abertura, os cartões entram na carteira uma única vez.
   if (estreia) { document.body.classList.add('estreia'); setTimeout(() => document.body.classList.remove('estreia'), 1200); }
-}, formNovaSenha);
+}, formNovaSenha).then(() => { const m = Store.erroDeVolta(); if (m && $('#f-conta')) $('#f-conta .erro').textContent = m; });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }

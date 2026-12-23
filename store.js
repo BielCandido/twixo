@@ -4,6 +4,8 @@
 const Store = (() => {
   const cfg = window.TWIXO || {};
   const remoto = !!(cfg.supabaseUrl && cfg.supabaseChave);
+  // Lido antes do cliente, que limpa o endereço: motivo de um login com Google que não deu certo.
+  const falhou = new URLSearchParams(location.hash.slice(1)).get('error') || new URLSearchParams(location.search).get('error');
   const sb = remoto ? supabase.createClient(cfg.supabaseUrl, cfg.supabaseChave) : null;
   const PREFIXO = 'twixo-v1', ULTIMO = 'twixo-usuario';
   const vazio = () => ({ cartoes: [], contas: [], compras: [], movimentos: [], ajustes: [], exemplo: false });
@@ -166,6 +168,14 @@ const Store = (() => {
   return {
     remoto, novoId, vazio, normalizar, iniciar, salvar, sincronizar,
     entrar: (email, password) => auth(sb.auth.signInWithPassword({ email, password })),
+    // O botão só aparece depois que o Google é ligado no painel do Supabase.
+    temGoogle: () => fetch(cfg.supabaseUrl + '/auth/v1/settings', { headers: { apikey: cfg.supabaseChave } }).then(r => r.json()).then(s => !!s.external?.google).catch(() => false),
+    google: () => auth(sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volta() } })),
+    erroDeVolta() {
+      if (!remoto || !falhou) return '';
+      history.replaceState(null, '', location.pathname);
+      return falhou === 'access_denied' ? 'O login com Google foi cancelado.' : 'Não deu para entrar com o Google. Tente de novo.';
+    },
     // Devolve true se já entrou; false se falta confirmar o e-mail.
     async criar(email, password) {
       const d = await auth(sb.auth.signUp({ email, password, options: { emailRedirectTo: volta() } }));

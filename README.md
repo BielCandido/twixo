@@ -19,6 +19,14 @@ Abra http://localhost:8000. Sem Supabase configurado, os dados ficam só naquele
 3. Em `config.js`, preencha a URL do projeto e a chave **pública** (publishable/anon).
 4. Depois de hospedar, coloque o endereço do app em Authentication > URL Configuration (Site URL e Redirect URLs). Os links de confirmar e-mail e trocar senha dependem disso.
 
+### Entrar com Google
+
+1. No Google Cloud, crie um cliente OAuth do tipo aplicativo da Web. Em URIs de redirecionamento, use `https://SEU-PROJETO.supabase.co/auth/v1/callback`.
+2. No Supabase, em Authentication > Sign In / Providers > Google, ligue o provedor e cole o ID e a chave secreta do cliente. A chave secreta fica só lá, nunca no código.
+3. Em URL Configuration, inclua em Redirect URLs cada endereço em que o app roda, como `http://localhost:8000/`.
+
+O botão aparece sozinho na tela de entrada quando o provedor está ligado.
+
 Cada conta só vê os próprios cartões, contas e compras. Isso é garantido no banco, pelas regras de acesso em `esquema.sql`.
 
 ## Hospedar

@@ -140,3 +140,5 @@ input:disabled,select:disabled{opacity:.5}
 ::view-transition-group(*){animation-duration:.32s;animation-timing-function:cubic-bezier(.3,.8,.3,1)}
 @media(max-width:859px){.duas:has(.saldo)>section{display:contents}}
 .conta.nova:nth-child(odd){grid-column:1/-1;flex-direction:row;min-height:60px}
+.google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;border-radius:27px;border:1px solid #747775;background:#fff;color:#1f1f1f;font-weight:600;font-size:16px}
+.vazio .ou{display:flex;align-items:center;gap:14px;margin:16px 0 4px}.ou::before,.ou::after{content:"";flex:1;border-top:1px solid var(--costura)}
